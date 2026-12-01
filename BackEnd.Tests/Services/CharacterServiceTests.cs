@@ -179,9 +179,48 @@ public class CharacterServiceTests
         // every campaign comes back regardless of IsActive/IsEnded, each exactly once
         Assert.Equal(character.CharacterCampaigns.Count, returnedCharacter.Campaigns.Count);
 
+        // look each campaign up by CampaignID, then check its own stats came with it
         foreach (var characterCampaign in character.CharacterCampaigns)
         {
-            Assert.Single(returnedCharacter.Campaigns, c => c.CampaignID == characterCampaign.CampaignID);
+            var returnedCampaign = Assert.Single(returnedCharacter.Campaigns, c => c.CampaignID == characterCampaign.CampaignID);
+
+            Assert.Equal(characterCampaign.CharacterXP, returnedCampaign.Xp);
+            Assert.Equal(characterCampaign.CharacterHP, returnedCampaign.Hp);
+            Assert.Equal(characterCampaign.CharacterMaxHP, returnedCampaign.MaxHp);
+            Assert.Equal(characterCampaign.CreatedAt, returnedCampaign.CreatedAt);
+        }
+    }
+
+    // Several characters, each with their own campaigns: campaigns must stay on the right character
+    [Fact]
+    public async Task GetCharactersForUserAsync_MultipleCharactersWithCampaigns_KeepsCampaignsOnOwnCharacter()
+    {
+        var userId = Guid.NewGuid();
+        var characterA = CreateCharacterFor_CharacterInMultipleCampaigns(userId);
+        var characterB = CreateCharacterFor_CharacterInMultipleCampaigns(userId);
+
+        var repositoryMock = new Mock<ICharacterRepository>();
+        repositoryMock
+            .Setup(r => r.GetByUserAsync(userId))
+            .ReturnsAsync(new List<Character> { characterA, characterB });
+
+        var service = new CharacterService(repositoryMock.Object);
+
+        var result = await service.GetCharactersForUserAsync(userId);
+
+        Assert.True(result.Success);
+        Assert.Equal(2, result.Data.Characters.Count);
+
+        foreach (var character in new[] { characterA, characterB })
+        {
+            var returnedCharacter = Assert.Single(result.Data.Characters, c => c.Id == character.Id);
+
+            Assert.Equal(character.CharacterCampaigns.Count, returnedCharacter.Campaigns.Count);
+
+            foreach (var characterCampaign in character.CharacterCampaigns)
+            {
+                Assert.Single(returnedCharacter.Campaigns, c => c.CampaignID == characterCampaign.CampaignID);
+            }
         }
     }
 
@@ -254,21 +293,25 @@ public class CharacterServiceTests
             CharacterCampaigns = new List<CharacterCampaign> { }
         });
 
-        foreach (var campaign in campaignList)
+        // stats and CreatedAt differ per campaign so a mix-up between rows can't go unnoticed
+        for (int i = 0; i < campaignList.Count; i++)
         {
-            var characterCampaignTemp = new CharacterCampaign
+            var campaign = campaignList[i];
+
+            var characterCampaign = new CharacterCampaign
             {
                 Campaign = campaign,
                 Character = character,
                 CampaignID = campaign.Id,
-                CharacterHP = 10,
                 CharacterID = character.Id,
-                CharacterMaxHP = 12,
-                CharacterXP = 500
+                CharacterHP = 10 + i,
+                CharacterMaxHP = 20 + i,
+                CharacterXP = 500 + i * 100,
+                CreatedAt = new DateTimeOffset(2026, 6, 1, 0, 0, 0, TimeSpan.Zero).AddDays(i)
             };
 
-            campaign.CharacterCampaigns.Add(characterCampaignTemp);
-            character.CharacterCampaigns.Add(characterCampaignTemp);
+            campaign.CharacterCampaigns.Add(characterCampaign);
+            character.CharacterCampaigns.Add(characterCampaign);
         }
 
         return character;
