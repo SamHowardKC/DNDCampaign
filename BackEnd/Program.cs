@@ -6,6 +6,8 @@ using BackEnd.Services.Campaign.Implementation;
 using BackEnd.Services.Campaign.Interface;
 using BackEnd.Services.Character.Implementation;
 using BackEnd.Services.Character.Interface;
+using BackEnd.Services.CharacterCampaign.Implementation;
+using BackEnd.Services.CharacterCampaign.Interface;
 using DotNetEnv;
 using FluentValidation;
 using FluentValidation.AspNetCore;
@@ -97,6 +99,7 @@ namespace BackEnd
             builder.Services.AddScoped<ICampaignRepository, CampaignRepository>();
             builder.Services.AddScoped<ICampaignService, CampaignService>();
             builder.Services.AddScoped<ICharacterRepository, CharacterRepository>();
+            builder.Services.AddScoped<ICharacterCampaignRepository, CharacterCampaignRepository>();
 
             // Don't remap inbound claim types, so the claim names we read in the
             // controllers ("sub") are exactly the ones JwtProvider writes.

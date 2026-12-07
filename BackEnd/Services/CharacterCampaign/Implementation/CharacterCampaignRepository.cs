@@ -15,5 +15,11 @@ namespace BackEnd.Services.CharacterCampaign.Implementation
         {
             return await _context.CharacterCampaign.Where(c => c.CampaignID == campaignId).ToListAsync(); ;
         }
+
+        public async Task<bool> UserHasCharacterInCampaignAsync(Guid userId, Guid campaignId)
+        {
+            return await _context.CharacterCampaign
+                .AnyAsync(cc => cc.CampaignID == campaignId && cc.Character.UserID == userId);
+        }
     }
 }

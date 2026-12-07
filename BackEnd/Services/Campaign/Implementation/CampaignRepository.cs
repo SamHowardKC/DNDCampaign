@@ -33,11 +33,21 @@ namespace BackEnd.Services.Campaign.Implementation
                 .ToListAsync();
         }
 
+        public async Task<Entities.Campaign.Campaign?> GetByIdAsync(Guid campaignId)
+        {
+            return await _context.Campaign.FirstOrDefaultAsync(c => c.Id == campaignId);
+        }
+
         public async Task<Entities.Campaign.Campaign> AddAsync(Entities.Campaign.Campaign campaign)
         {
             await _context.Campaign.AddAsync(campaign);
             await _context.SaveChangesAsync();
             return campaign;
+        }
+
+        public async Task<List<Entities.Campaign.Campaign>> GetActiveCampaignsForUserAsync(Guid userId)
+        {
+            return null;
         }
     }
 }
